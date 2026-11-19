@@ -1,0 +1,28 @@
+spring:
+  application:
+    name: actchain-pdp
+  threads:
+    virtual:
+      enabled: true
+  datasource:
+    url: jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5432}/${POSTGRES_DB:actchain}
+    username: ${ACTCHAIN_DB_USER:actchain_app}
+    password: ${ACTCHAIN_DB_PASSWORD:actchain_app_dev}
+  flyway:
+    enabled: true
+    user: ${ACTCHAIN_MIGRATOR_USER:actchain_migrator}
+    password: ${ACTCHAIN_MIGRATOR_PASSWORD:actchain_migrator_dev}
+    locations: classpath:db/migration
+  grpc:
+    server:
+      port: ${GRPC_PORT:9090}
+      observation:
+        enabled: ${GRPC_OBSERVATION_ENABLED:true}
+
+server:
+  port: ${HTTP_PORT:8080}
+
+actchain:
+  thunderid:
+    issuer: ${THUNDERID_ISSUER:https://localhost:8090}
+    jwks-uri: ${THUNDERID_JWKS_URI:https://localhost:8090/.well-known/jwks.json}

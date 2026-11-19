@@ -1,0 +1,116 @@
+name: actchain-dev
+
+services:
+  # ---------------------------------------------------------------------------
+  # Component 0: ThunderID 1.0 (External Agent-Native IdP & RFC 8693 Exchange)
+  # Docs: https://thunderid.dev/docs/deployment/deployment-paths/docker/
+  # ---------------------------------------------------------------------------
+  thunderid-init:
+    image: ghcr.io/thunder-id/thunderid:latest
+    container_name: actchain-thunderid-init
+    command: ["./setup.sh"]
+    volumes:
+      - thunderid-data:/opt/thunderid/database
+      - thunderid-certs:/opt/thunderid/config/certs
+      - thunderid-secrets:/opt/thunderid/config/secrets
+    restart: "no"
+
+  thunderid:
+    image: ghcr.io/thunder-id/thunderid:latest
+    container_name: actchain-thunderid
+    depends_on:
+      thunderid-init:
+        condition: service_completed_successfully
+    ports:
+      - "8090:8090"
+    volumes:
+      - thunderid-data:/opt/thunderid/database
+      - thunderid-certs:/opt/thunderid/config/certs
+      - thunderid-secrets:/opt/thunderid/config/secrets
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "wget --no-check-certificate -qO- https://localhost:8090/health/liveness || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  # ---------------------------------------------------------------------------
+  # PostgreSQL 18.7 (Native uuidv7() + Strict Row-Level Security)
+  # ---------------------------------------------------------------------------
+  postgres:
+    image: postgres:18.7-alpine
+    container_name: actchain-postgres
+    environment:
+      POSTGRES_DB: actchain
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_SUPERUSER_PASSWORD:-actchain_dev_superuser}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./postgres/init-roles.sql:/docker-entrypoint-initdb.d/01-init-roles.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d actchain"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # ---------------------------------------------------------------------------
+  # Redis (Pub/Sub Kill-Switch, Per-Txn Provenance Store, Async Audit Streams)
+  # ---------------------------------------------------------------------------
+  redis:
+    image: redis:7.4-alpine
+    container_name: actchain-redis
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # ---------------------------------------------------------------------------
+  # MinIO (S3-Compatible Cold Archive for .jsonl.gz + Ed25519 Signed Manifests)
+  # ---------------------------------------------------------------------------
+  minio:
+    image: minio/minio:latest
+    container_name: actchain-minio
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-actchain}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-actchain_minio_dev}
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - minio-data:/data
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  minio-init:
+    image: minio/mc:latest
+    container_name: actchain-minio-init
+    depends_on:
+      minio:
+        condition: service_healthy
+    entrypoint: >
+      /bin/sh -c "
+      mc alias set local http://minio:9000 $${MINIO_ROOT_USER:-actchain} $${MINIO_ROOT_PASSWORD:-actchain_minio_dev};
+      mc mb --ignore-existing local/actchain-audit;
+      exit 0;
+      "
+    restart: "no"
+
+volumes:
+  thunderid-data:
+  thunderid-certs:
+  thunderid-secrets:
+  postgres-data:
+  redis-data:
+  minio-data:
