@@ -25,4 +25,4 @@ server:
 actchain:
   thunderid:
     issuer: ${THUNDERID_ISSUER:https://localhost:8090}
-    jwks-uri: ${THUNDERID_JWKS_URI:https://localhost:8090/.well-known/jwks.json}
+    jwks-uri: ${THUNDERID_JWKS_URI:https://localhost:8090/oauth2/jwks}
