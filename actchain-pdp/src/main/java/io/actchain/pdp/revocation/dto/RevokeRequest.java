@@ -1,4 +1,6 @@
 package io.actchain.pdp.revocation.dto;
 
-public class RevokeRequest {
-}
+import org.jspecify.annotations.NullMarked;
+
+@NullMarked
+public record RevokeRequest(String reason, String revokedBy) {}

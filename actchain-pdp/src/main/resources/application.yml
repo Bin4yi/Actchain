@@ -5,7 +5,7 @@ spring:
     virtual:
       enabled: true
   datasource:
-    url: jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5432}/${POSTGRES_DB:actchain}
+    url: jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5433}/${POSTGRES_DB:actchain}
     username: ${ACTCHAIN_DB_USER:actchain_app}
     password: ${ACTCHAIN_DB_PASSWORD:actchain_app_dev}
   flyway:
@@ -18,6 +18,10 @@ spring:
       port: ${GRPC_PORT:9090}
       observation:
         enabled: ${GRPC_OBSERVATION_ENABLED:true}
+  data:
+    redis:
+      host: localhost
+      port: 6380
 
 server:
   port: ${HTTP_PORT:8080}
@@ -26,3 +30,9 @@ actchain:
   thunderid:
     issuer: ${THUNDERID_ISSUER:https://localhost:8090}
     jwks-uri: ${THUNDERID_JWKS_URI:https://localhost:8090/oauth2/jwks}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,metrics,prometheus

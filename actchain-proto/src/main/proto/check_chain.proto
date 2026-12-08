@@ -1,0 +1,50 @@
+syntax = "proto3";
+
+package actchain.pdp.v1;
+
+option java_multiple_files = true;
+option java_package = "io.actchain.proto.pdp.v1";
+option java_outer_classname = "CheckChainProto";
+
+service ActChainPdpService {
+  rpc CheckChain (CheckChainRequest) returns (CheckChainResponse);
+  rpc RecordToolOutput (RecordToolOutputRequest) returns (RecordToolOutputResponse);
+}
+
+message CheckChainRequest {
+  string tenant_id = 1;
+  string txn_id = 2;
+  string subject_type = 3;
+  string subject_id = 4;
+  repeated string act_chain = 5;
+  string resource_type = 6;
+  string resource_id = 7;
+  string action_name = 8;
+  map<string, string> args = 9;
+  map<string, string> arg_refs = 10;
+}
+
+message CheckChainResponse {
+  bool decision = 1;
+  string reason = 2;
+  string detail = 3;
+  int64 remaining_budget = 4;
+}
+
+message RecordToolOutputRequest {
+  string tenant_id = 1;
+  string txn_id = 2;
+  string value_ref_id = 3;
+  repeated string origins = 4;
+  string trust_level = 5;
+  repeated string readers = 6;
+  repeated string obligations = 7;
+  repeated string derived_from_ref_ids = 8;
+}
+
+message RecordToolOutputResponse {
+  string value_ref_id = 1;
+  string effective_trust = 2;
+  repeated string effective_origins = 3;
+  repeated string effective_readers = 4;
+}
